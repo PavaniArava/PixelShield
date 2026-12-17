@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Shield — Cloud Automated Image Moderation Pipeline</title>
+  <style>
+    :root {
+      --bg-base: #070b14;
+      --bg-surface: #0e1525;
+      --bg-card: rgba(17, 25, 44, 0.85);
+      --bg-elevated: rgba(26, 37, 63, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.4);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #6366f1;
+      --approved: #10b981;
+      --approved-bg: rgba(16, 185, 129, 0.14);
+      --flagged: #f59e0b;
+      --flagged-bg: rgba(245, 158, 11, 0.14);
+      --rejected: #f43f5e;
+      --rejected-bg: rgba(244, 63, 94, 0.14);
+      --radius: 16px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.16), transparent 38%),
+        var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Navigation */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 20, 0.84);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.12rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28);
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .nav-link {
+      padding: 0.5rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-link.active {
+      color: var(--text-primary);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .region-pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+
+    .menu-btn {
+      display: none;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 0.45rem 0.65rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    /* Hero */
+    .hero {
+      margin-bottom: 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      max-width: 680px;
+      font-size: 0.98rem;
+    }
+
+    /* AWS Readiness Strip */
+    .aws-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .aws-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .aws-chip-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .aws-chip-sub {
+      display: block;
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .dot.ok {
+      background: var(--approved);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.75);
+    }
+
+    .dot.warn {
+      background: var(--flagged);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+    }
+
+    /* Main Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.02fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      background: rgba(10, 17, 32, 0.7);
+      padding: 2rem 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .dropzone-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 0.85rem;
+      border-radius: 14px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent-cyan);
+      display: grid;
+      place-items: center;
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 0.98rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .dropzone span {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .preview-box {
+      display: none;
+      margin-top: 1rem;
+      border-radius: 12px;
+      background: rgba(9, 14, 26, 0.9);
+      border: 1px solid var(--border);
+      padding: 0.85rem;
+      gap: 0.9rem;
+      align-items: center;
+    }
+
+    .preview-box.visible {
+      display: flex;
+    }
+
+    .preview-thumb {
+      width: 78px;
+      height: 78px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .preview-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .preview-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-info {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      gap: 1rem;
+      margin-top: 1.15rem;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+    }
+
+    .field input[type="text"] {
+      width: 100%;
+      background: rgba(8, 13, 24, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .field input[type="text"]:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .toggle-row span {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .toggle-row strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #334155;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: white;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent-cyan);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 1.15rem;
+      padding: 0.88rem 1.2rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #03101e;
+      background: linear-gradient(135deg, var(--accent-cyan), #818cf8);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.42rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent-cyan);
+      color: var(--text-primary);
+    }
+
+    /* Result Panel */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-secondary);
+    }
+
+    .empty-state svg {
+      opacity: 0.45;
+      margin-bottom: 0.75rem;
+    }
+
+    .result-banner {
+      padding: 1rem 1.15rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .result-banner.APPROVED {
+      background: var(--approved-bg);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .result-banner.FLAGGED {
+      background: var(--flagged-bg);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .result-banner.REJECTED {
+      background: var(--rejected-bg);
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .status-badge.APPROVED { background: var(--approved); color: #022c22; }
+    .status-badge.FLAGGED { background: var(--flagged); color: #271502; }
+    .status-badge.REJECTED { background: var(--rejected); color: #fff1f2; }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .metric-box {
+      background: rgba(9, 14, 26, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 0.15rem;
+      word-break: break-all;
+    }
+
+    .labels-list {
+      display: grid;
+      gap: 0.65rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .label-item {
+      background: rgba(9, 14, 26, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+    }
+
+    .label-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--flagged), var(--rejected));
+    }
+
+    /* Pipeline Trace */
+    .trace-list {
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .trace-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      font-size: 0.81rem;
+    }
+
+    .trace-step strong {
+      color: var(--text-primary);
+    }
+
+    .trace-step span {
+      color: var(--text-secondary);
+      text-align: right;
+    }
+
+    .alert-box {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fecdd3;
+      font-size: 0.85rem;
+    }
+
+    .alert-box.visible {
+      display: block;
+    }
+
+    .spinner {
+      width: 17px;
+      height: 17px;
+      border: 2.5px solid rgba(3, 16, 30, 0.25);
+      border-top-color: #03101e;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 960px) {
+      .aws-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .menu-btn { display: inline-flex; }
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 64px;
+        left: 0;
+        right: 0;
+        background: #0b1220;
+        border-bottom: 1px solid var(--border);
+        padding: 0.75rem 1.25rem;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .nav-links.open { display: flex; }
+      .aws-strip { grid-template-columns: 1fr; }
+      .metrics-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" fill="none" stroke="#03101e" stroke-width="2.4" viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div>
+          Pixel Shield
+          <span class="brand-sub">AWS Rekognition Moderation</span>
+        </div>
+      </a>
+
+      <button class="menu-btn" id="menuToggle" aria-label="Toggle Menu">☰</button>
+
+      <div class="nav-links" id="navLinks">
+        <a href="/" class="nav-link active">Moderation Studio</a>
+        <a href="/dashboard" class="nav-link">Audit Dashboard</a>
+        <a href="/architecture" class="nav-link">AWS &amp; DynamoDB Docs</a>
+        <span class="region-pill">Region: {{ aws_region }}</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="hero-tag">Cloud Automated Image Moderation Pipeline</div>
+        <h1>Scan, Classify &amp; Audit Images in Real Time</h1>
+        <p>
+          Upload any image to analyze unsafe content using <strong>Amazon Rekognition</strong>,
+          enforce dynamic thresholds stored in <strong>Amazon DynamoDB</strong>, and trigger instant
+          notifications via <strong>Amazon SNS</strong> under least-privilege <strong>AWS IAM</strong> governance.
+        </p>
+      </div>
+      <a href="/dashboard" class="btn-ghost">View Moderation Logs &rarr;</a>
+    </section>
+
+    <!-- Live AWS Service Health Strip -->
+    <section class="aws-strip" id="awsStrip">
+      <div class="aws-chip">
+        <div>
+          <span class="aws-chip-label">AWS IAM / STS</span>
+          <span class="aws-chip-sub" id="iamSub">Checking identity...</span>
+        </div>
+        <span class="dot" id="iamDot"></span>
+      </div>
+      <div class="aws-chip">
+        <div>
+          <span class="aws-chip-label">Amazon Rekognition</span>
+          <span class="aws-chip-sub" id="rekSub">Checking endpoint...</span>
+        </div>
+        <span class="dot" id="rekDot"></span>
+      </div>
+      <div class="aws-chip">
+        <div>
+          <span class="aws-chip-label">Amazon DynamoDB</span>
+          <span class="aws-chip-sub" id="ddbSub">Checking 3 tables...</span>
+        </div>
+        <span class="dot" id="ddbDot"></span>
+      </div>
+      <div class="aws-chip">
+        <div>
+          <span class="aws-chip-label">Amazon SNS</span>
+          <span class="aws-chip-sub" id="snsSub">Checking topic...</span>
+        </div>
+        <span class="dot" id="snsDot"></span>
+      </div>
+      <div class="aws-chip">
+        <div>
+          <span class="aws-chip-label">Amazon EC2 Host</span>
+          <span class="aws-chip-sub" id="ec2Sub">Checking runtime...</span>
+        </div>
+        <span class="dot" id="ec2Dot"></span>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <!-- Upload & Pipeline Controls -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Image Ingestion &amp; Scan Controls</h2>
+            <p class="card-subtitle">Supports PNG, JPG, JPEG, WEBP, BMP (up to 10 MB)</p>
+          </div>
+        </div>
+
+        <form id="moderateForm">
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="imageInput" accept=".png,.jpg,.jpeg,.webp,.bmp" hidden />
+            <div class="dropzone-icon">
+              <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <strong>Drag &amp; drop an image here, or click to browse</strong>
+            <span>Processed directly in memory — zero unsafe files stored on disk</span>
+          </div>
+
+          <div class="preview-box" id="previewBox">
+            <img id="previewImg" class="preview-thumb" alt="Selected preview" />
+            <div class="preview-meta">
+              <div class="preview-name" id="previewName">image.jpg</div>
+              <div class="preview-info" id="previewInfo">0 KB</div>
+            </div>
+            <button type="button" class="btn-ghost" id="clearBtn">Clear</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="confidenceRange">
+                <span>Minimum Rekognition Confidence Threshold</span>
+                <strong id="confidenceValue" style="color: var(--accent-cyan);">60%</strong>
+              </label>
+              <input type="range" id="confidenceRange" min="20" max="95" value="60" />
+            </div>
+
+            <div class="field">
+              <label for="uploaderId">
+                <span>Uploader / Source Identifier</span>
+              </label>
+              <input type="text" id="uploaderId" placeholder="e.g. mobile-app-user-104" value="web-studio-client" />
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Local Demo Simulation Mode</strong>
+                <span>Test locally without AWS keys (use filename hints like <em>nsfw_test.jpg</em> or <em>weapon_flag.png</em>)</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="demoToggle" {% if demo_mode %}checked{% endif %} />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" id="submitBtn">
+            Run Automated Moderation Scan
+          </button>
+
+          <div class="alert-box" id="errorBox"></div>
+        </form>
+      </div>
+
+      <!-- Results & Pipeline Trace -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Moderation Verdict &amp; Pipeline Trace</h2>
+            <p class="card-subtitle">Real-time AWS Rekognition, DynamoDB &amp; SNS output</p>
+          </div>
+          <span id="modePill" class="region-pill" style="display:none;">AWS_LIVE</span>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <svg width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="M21 15l-5-5L5 21"/>
+          </svg>
+          <p><strong>No image scanned yet</strong></p>
+          <p style="font-size:0.86rem; margin-top:0.25rem;">
+            Upload an image on the left to inspect Rekognition moderation labels, DynamoDB log IDs, and SNS notification status.
+          </p>
+        </div>
+
+        <div id="resultPanel" style="display: none;">
+          <div class="result-banner" id="resultBanner">
+            <div>
+              <div style="font-size:0.76rem; color:var(--text-secondary); text-transform:uppercase;">Final Decision</div>
+              <div style="font-size:1.25rem; font-weight:800; margin-top:0.15rem;" id="decisionTitle">APPROVED</div>
+            </div>
+            <span class="status-badge" id="decisionBadge">APPROVED</span>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="metric-label">Image ID</div>
+              <div class="metric-value" id="resImageId" style="font-size:0.88rem;">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Peak Risk Score</div>
+              <div class="metric-value" id="resConfidence">0%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Latency</div>
+              <div class="metric-value" id="resLatency">0 ms</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 1.15rem;">
+            <div style="font-size:0.82rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.55rem;">
+              Detected Moderation Labels
+            </div>
+            <div class="labels-list" id="labelsList"></div>
+          </div>
+
+          <div>
+            <div style="font-size:0.82rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.55rem;">
+              AWS Pipeline Execution Trace
+            </div>
+            <div class="trace-list">
+              <div class="trace-step">
+                <strong>1. Image Validation</strong>
+                <span id="traceIngest">-</span>
+              </div>
+              <div class="trace-step">
+                <strong>2. Amazon Rekognition</strong>
+                <span id="traceRekognition">-</span>
+              </div>
+              <div class="trace-step">
+                <strong>3. Policy Evaluation</strong>
+                <span id="tracePolicy">-</span>
+              </div>
+              <div class="trace-step">
+                <strong>4. Amazon DynamoDB</strong>
+                <span id="traceDynamo">-</span>
+              </div>
+              <div class="trace-step">
+                <strong>5. Amazon SNS Alert</strong>
+                <span id="traceSns">-</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const menuToggle = document.getElementById("menuToggle");
+    const navLinks = document.getElementById("navLinks");
+    menuToggle.addEventListener("click", () => navLinks.classList.toggle("open"));
+
+    const dropzone = document.getElementById("dropzone");
+    const imageInput = document.getElementById("imageInput");
+    const previewBox = document.getElementById("previewBox");
+    const previewImg = document.getElementById("previewImg");
+    const previewName = document.getElementById("previewName");
+    const previewInfo = document.getElementById("previewInfo");
+    const clearBtn = document.getElementById("clearBtn");
+    const confidenceRange = document.getElementById("confidenceRange");
+    const confidenceValue = document.getElementById("confidenceValue");
+    const moderateForm = document.getElementById("moderateForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const errorBox = document.getElementById("errorBox");
+
+    let selectedFile = null;
+
+    confidenceRange.addEventListener("input", () => {
+      confidenceValue.textContent = confidenceRange.value + "%";
+    });
+
+    dropzone.addEventListener("click", () => imageInput.click());
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    imageInput.addEventListener("change", () => {
+      if (imageInput.files.length) {
+        handleFile(imageInput.files[0]);
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      selectedFile = null;
+      imageInput.value = "";
+      previewBox.classList.remove("visible");
+      errorBox.classList.remove("visible");
+    });
+
+    function handleFile(file) {
+      selectedFile = file;
+      errorBox.classList.remove("visible");
+      previewName.textContent = file.name;
+      previewInfo.textContent = (file.size / 1024).toFixed(1) + " KB • " + (file.type || "image");
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        previewImg.src = ev.target.result;
+        previewBox.classList.add("visible");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add("visible");
+    }
+
+    moderateForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.classList.remove("visible");
+
+      if (!selectedFile) {
+        showError("Please select or drop an image file before scanning.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+      formData.append("min_confidence", confidenceRange.value);
+      formData.append("uploader_id", document.getElementById("uploaderId").value || "web-studio-client");
+      formData.append("demo_mode", document.getElementById("demoToggle").checked ? "true" : "false");
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span> Analyzing via Pipeline...';
+
+      try {
+        const res = await fetch("/api/moderate", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Moderation scan failed.");
+          return;
+        }
+        renderResult(data);
+      } catch (err) {
+        showError("Network error while contacting backend: " + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Run Automated Moderation Scan";
+      }
+    });
+
+    function renderResult(data) {
+      document.getElementById("emptyState").style.display = "none";
+      document.getElementById("resultPanel").style.display = "block";
+
+      const modePill = document.getElementById("modePill");
+      modePill.style.display = "inline-block";
+      modePill.textContent = data.mode === "DEMO" ? "Mode: DEMO" : "Mode: AWS LIVE";
+
+      const status = data.moderation_status || "APPROVED";
+      const banner = document.getElementById("resultBanner");
+      const badge = document.getElementById("decisionBadge");
+      banner.className = "result-banner " + status;
+      badge.className = "status-badge " + status;
+      badge.textContent = status;
+
+      const titleMap = {
+        APPROVED: "Safe Content — Cleared for Publishing",
+        FLAGGED: "Potential Policy Violation — Queued for Review",
+        REJECTED: "Unsafe Content Blocked Automatically"
+      };
+      document.getElementById("decisionTitle").textContent = titleMap[status] || status;
+
+      document.getElementById("resImageId").textContent = data.image_id;
+      document.getElementById("resConfidence").textContent = data.max_confidence + "%";
+      document.getElementById("resLatency").textContent = data.processing_time_ms + " ms";
+
+      const labelsList = document.getElementById("labelsList");
+      labelsList.innerHTML = "";
+      if (!data.detected_labels || data.detected_labels.length === 0) {
+        labelsList.innerHTML = '<div class="label-item" style="color: var(--approved); font-size:0.84rem;">No unsafe moderation labels detected above ' + data.min_confidence_threshold + '% confidence.</div>';
+      } else {
+        data.detected_labels.forEach((lbl) => {
+          const item = document.createElement("div");
+          item.className = "label-item";
+          item.innerHTML = `
+            <div class="label-head">
+              <span>${escapeHtml(lbl.name)} <small style="color:var(--text-muted)">(${escapeHtml(lbl.parent_name)})</small></span>
+              <span>${lbl.confidence}%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${Math.min(100, lbl.confidence)}%"></div>
+            </div>
+          `;
+          labelsList.appendChild(item);
+        });
+      }
+
+      document.getElementById("traceIngest").textContent = data.filename + " (" + (data.file_size_bytes / 1024).toFixed(1) + " KB)";
+      document.getElementById("traceRekognition").textContent = data.mode === "DEMO" ? "Simulated Labels (" + data.detected_labels.length + ")" : "DetectModerationLabels (" + data.detected_labels.length + " matched)";
+      document.getElementById("tracePolicy").textContent = status + " (Source: " + data.policy_source + ")";
+      document.getElementById("traceDynamo").textContent = data.dynamodb_detail || (data.dynamodb_saved ? "Saved" : "Skipped");
+      document.getElementById("traceSns").textContent = data.sns_detail || "Not triggered";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function loadAwsHealth() {
+      try {
+        const res = await fetch("/api/aws-status");
+        const data = await res.json();
+
+        const setStatus = (dotId, subId, ok, text) => {
+          const dot = document.getElementById(dotId);
+          dot.className = "dot " + (ok ? "ok" : "warn");
+          document.getElementById(subId).textContent = text;
+        };
+
+        setStatus("iamDot", "iamSub", data.iam.connected, data.iam.connected ? "Acct " + data.iam.account_id : "No credentials (Demo OK)");
+        setStatus("rekDot", "rekSub", data.rekognition.connected, data.rekognition.connected ? "Ready in " + data.region : "Awaiting credentials");
+
+        const tables = Object.values(data.dynamodb.tables || {});
+        const activeCount = tables.filter((t) => t.exists).length;
+        setStatus("ddbDot", "ddbSub", activeCount === tables.length && activeCount > 0, activeCount + "/" + tables.length + " tables active");
+
+        setStatus("snsDot", "snsSub", data.sns.connected, data.sns.connected ? data.sns.subscription_count + " confirmed subs" : (data.sns.configured ? "Topic unreachable" : "Topic ARN unset"));
+
+        setStatus("ec2Dot", "ec2Sub", true, data.ec2.running_on_ec2 ? data.ec2.instance_id : "Local / WSGI Ready");
+      } catch (err) {
+        console.warn("Status probe failed:", err);
+      }
+    }
+
+    loadAwsHealth();
+  </script>
+</body>
+</html>

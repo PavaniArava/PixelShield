@@ -1,0 +1,51 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PixelShieldRekognitionModeration",
+      "Effect": "Allow",
+      "Action": [
+        "rekognition:DetectModerationLabels",
+        "rekognition:ListCollections"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "PixelShieldDynamoDBAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:GetItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Scan",
+        "dynamodb:Query",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:*:*:table/PixelShield_ModerationLogs",
+        "arn:aws:dynamodb:*:*:table/PixelShield_ModerationPolicies",
+        "arn:aws:dynamodb:*:*:table/PixelShield_AlertHistory"
+      ]
+    },
+    {
+      "Sid": "PixelShieldSNSNotifications",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish",
+        "sns:Subscribe",
+        "sns:ListSubscriptionsByTopic",
+        "sns:GetTopicAttributes"
+      ],
+      "Resource": "arn:aws:sns:*:*:PixelShield-ModerationAlerts"
+    },
+    {
+      "Sid": "PixelShieldIAMIdentityCheck",
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
